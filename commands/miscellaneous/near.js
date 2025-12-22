@@ -1,5 +1,6 @@
 const { SlashCommandBuilder } = require('discord.js');
 const findPlayer = require('../../utils/findPlayer');
+const { getActiveBot } = require('../../utils/getActiveBot');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -7,19 +8,34 @@ module.exports = {
     .setDescription('Get the position of nearby players.')
     .addStringOption((option) => option.setName('player').setDescription('The player to locate').setRequired(true)),
 
-  async execute(interaction, bot) {
+  async execute(interaction, runtime) {
+    let bot;
+    try {
+      bot = getActiveBot(runtime).bot;
+    } catch (error) {
+      if (error.code === 'NO_ACTIVE_BOT') {
+        await interaction.reply({ content: 'No AFK bots are currently online.', ephemeral: true });
+        return;
+      }
+      throw error;
+    }
+
     const target = interaction.options.getString('player');
     const info = findPlayer(bot, target);
 
     if (info) {
-      bot.config.is_busy = false;
+      if (info.coordinates) {
+        return interaction.reply({
+          content: `${info.username} located at (${info.coordinates.x}, ${info.coordinates.y}, ${info.coordinates.z}). They are ${info.distance} blocks away.`,
+        });
+      }
       return interaction.reply({
-        content: `${info.username} located at (${info.x}, ${info.y}, ${info.z}). They are ${info.distance} blocks away.`,
-      });
-    } else {
-      return interaction.reply({
-        content: `${target} is not in my view distance.`,
+        content: `${info.username} is nearby, but coordinate sharing is disabled.`,
+        ephemeral: true,
       });
     }
+    return interaction.reply({
+      content: `${target} is not in my view distance.`,
+    });
   },
 };

@@ -21,68 +21,42 @@ echo Enter auth method (microsoft/offline)
 set /p auth=Auth: 
 cls
 
-echo Enter your Discord bot token
-set /p token=Token: 
+echo Choose AFK mode (chat/rotate/none)
+set /p afk_mode=AFK Mode: 
 cls
 
-echo Enter your Discord bot client ID
-set /p clientId=Client ID: 
+echo Enter AFK interval in seconds (minimum 5)
+set /p afk_interval=AFK Interval Seconds: 
 cls
 
-echo Enter managers (comma separated, e.g. OBNinjaa,Pix3lPirat3)
-set /p managers=Managers: 
+echo Enter the AFK chat message (used when mode=chat)
+set /p afk_message=AFK Message: 
 cls
 
-echo Enter your in-game command prefix (e.g $)
-set /p prefix=Prefix: 
+echo Should the bot expose coordinates in Discord (true/false)
+set /p expose_coordinates=Expose Coordinates: 
 cls
-
-echo Enter Discord webhook URL
-set /p webhook=Webhook: 
-cls
-
-echo Do you want the bot to send messages in the server (true/false)
-set /p can_send_messages=Can Send Messages: 
-cls
-
-echo Do you want the bot to run commands in the server (true/false)
-set /p can_run_commands=Can Run Commands: 
-cls
-
-echo Do you want the bot to expose its coordinates (true/false)
-set /p show_coordinates=Show Coordinates: 
-cls
-
-set managersJson=
-for %%A in (%managers%) do (
-    if defined managersJson (
-        set managersJson=!managersJson!, "%%A"
-    ) else (
-        set managersJson="%%A"
-    )
-)
-set managersJson=[!managersJson!]
 
 (
 echo {
-echo   "username": "!username!",
-echo   "host": "!host!",
-echo   "port": !port!,
-echo   "version": "!version!",
-echo   "auth": "!auth!",
-echo   "token": "!token!",
-echo   "clientId": "!clientId!",
-echo   "managers": !managersJson!,
-echo   "prefix": "!prefix!",
-echo   "webhook": "!webhook!",
-echo   "can_send_messages": !can_send_messages!,
-echo   "can_run_commands": !can_run_commands!,
-echo   "show_coordinates": !show_coordinates!
+echo   "minecraft": {
+echo     "username": "!username!",
+echo     "host": "!host!",
+echo     "port": !port!,
+echo     "version": "!version!",
+echo     "auth": "!auth!"
+echo   },
+echo   "afk": {
+echo     "mode": "!afk_mode!",
+echo     "intervalSeconds": !afk_interval!,
+echo     "message": "!afk_message!"
+echo   },
+echo   "exposeCoordinates": !expose_coordinates!
 echo }
 ) > settings.json
 
 cls
-echo Your settings have been saved to src/settings.json
+echo Your settings have been saved to settings.json
 echo Press ENTER to begin installing modules
 pause
 call npm install

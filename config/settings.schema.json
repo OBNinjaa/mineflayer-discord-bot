@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AFK Discord Manager Settings",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["minecraft"],
+  "properties": {
+    "minecraft": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["username", "host", "port", "version", "auth"],
+      "properties": {
+        "username": { "type": "string", "minLength": 3 },
+        "host": { "type": "string", "minLength": 3 },
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "version": { "type": "string" },
+        "auth": { "type": "string", "enum": ["microsoft", "offline"] }
+      }
+    },
+    "afk": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "intervalSeconds", "message"],
+      "properties": {
+        "mode": { "type": "string", "enum": ["chat", "rotate", "none"] },
+        "intervalSeconds": { "type": "integer", "minimum": 5 },
+        "message": { "type": "string" }
+      }
+    },
+    "exposeCoordinates": { "type": "boolean" }
+  }
+}

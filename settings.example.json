@@ -1,0 +1,15 @@
+{
+  "minecraft": {
+    "username": "AfkManagerBot",
+    "host": "play.example.net",
+    "port": 25565,
+    "version": "1.20.4",
+    "auth": "microsoft"
+  },
+  "afk": {
+    "mode": "chat",
+    "intervalSeconds": 300,
+    "message": "[AFK] Still online."
+  },
+  "exposeCoordinates": false
+}

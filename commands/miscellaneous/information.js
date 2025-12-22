@@ -1,15 +1,30 @@
 const { SlashCommandBuilder, AttachmentBuilder } = require('discord.js');
 const path = require('path');
 const { createCanvas, loadImage, registerFont } = require('canvas');
+const { getActiveBot } = require('../../utils/getActiveBot');
 
 module.exports = {
   cooldown: 5,
   data: new SlashCommandBuilder().setName('information').setDescription('This command returns information about the bot.'),
 
-  async execute(interaction, bot) {
+  async execute(interaction, runtime) {
+    let bot;
+    let controller;
     try {
-      const baseImagePath = path.join(__dirname, '../../data/base.png');
-      const fontPath = path.join(__dirname, '../../data/mineglyph-faithful.ttf');
+      const active = getActiveBot(runtime);
+      bot = active.bot;
+      controller = active.controller;
+    } catch (error) {
+      if (error.code === 'NO_ACTIVE_BOT') {
+        await interaction.reply({ content: 'No AFK bots are currently online.', ephemeral: true });
+        return;
+      }
+      throw error;
+    }
+
+    try {
+      const baseImagePath = path.join(__dirname, '../../assets/base.png');
+      const fontPath = path.join(__dirname, '../../assets/mineglyph-faithful.ttf');
 
       registerFont(fontPath, { family: 'Minecraft' });
 
@@ -26,7 +41,7 @@ module.exports = {
       drawOverlay(ctx, baseImage);
       drawTitle(ctx, bot.username, baseImage);
       drawAvatar(ctx, avatarImage, baseImage);
-      drawBotInfo(ctx, bot, baseImage);
+      drawBotInfo(ctx, bot, baseImage, Boolean(controller?.options?.exposeCoordinates));
 
       const file = new AttachmentBuilder(canvas.toBuffer(), {
         name: `information.gif`,
@@ -71,7 +86,7 @@ function drawAvatar(ctx, avatar, image) {
   ctx.drawImage(avatar, x + squareSize - avatarSize - 6, y + 6, avatarSize, avatarSize);
 }
 
-function drawBotInfo(ctx, bot, image) {
+function drawBotInfo(ctx, bot, image, exposeCoordinates) {
   const squareSize = Math.floor(Math.min(image.width, image.height) * 0.95);
   const x = Math.floor((image.width - squareSize) / 2);
   const y = Math.floor((image.height - squareSize) / 2);
@@ -82,22 +97,20 @@ function drawBotInfo(ctx, bot, image) {
     z: Math.round(bot.entity.position.z),
   };
 
+  const positionText = exposeCoordinates ? `${roundedPosition.x}, ${roundedPosition.y}, ${roundedPosition.z}` : 'Hidden';
+
   const infoData = [
     `Username: ${bot.username}`,
     `UUID: ${bot.player.uuid}`,
     `Gamemode: ${bot.game.gameMode}`,
     `Health: ${bot.health}/20`,
     `Food: ${bot.food}/20`,
-    `Position: ${bot.config.show_coordinates ? `${roundedPosition.x}, ${roundedPosition.y}, ${roundedPosition.z}` : 'Disabled'}`,
+    `Position: ${positionText}`,
     `Server: ${bot._client.socket._host || 'localhost / LAN'}`,
     `Version: ${bot.version}`,
     `LevelType: ${bot.game.levelType}`,
     `Difficulty: ${bot.game.difficulty}`,
     `Dimension: ${bot.game.dimension}`,
-    `Silent: ${bot.config.can_send_messages ? 'Enabled' : 'Disabled'}`,
-    `Guarding: ${bot.config.guarding ? 'Enabled' : 'Disabled'}`,
-    `Commands: ${bot.config.can_send_commands ? 'Enabled' : 'Disabled'}`,
-    `Busy: ${bot.config.is_busy ? 'Yes' : 'No'}`,
   ];
 
   ctx.font = '16px Minecraft';

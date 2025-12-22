@@ -4,8 +4,9 @@ const fs = require('fs');
 const path = require('path');
 const { createCanvas, registerFont, loadImage } = require('canvas');
 const fetch = require('node-fetch');
+const { getActiveBot } = require('../../utils/getActiveBot');
 
-const fontPath = path.join(__dirname, '../../data/mineglyph-faithful.ttf');
+const fontPath = path.join(__dirname, '../../assets/mineglyph-faithful.ttf');
 registerFont(fontPath, { family: 'Minecraft' });
 
 const baseFontSize = 12;
@@ -24,7 +25,18 @@ const maxRowsPerCol = 20;
 module.exports = {
   data: new SlashCommandBuilder().setName('playerlist').setDescription('See a list of players on the server.'),
 
-  async execute(interaction, bot) {
+  async execute(interaction, runtime) {
+    let bot;
+    try {
+      bot = getActiveBot(runtime).bot;
+    } catch (error) {
+      if (error.code === 'NO_ACTIVE_BOT') {
+        await interaction.reply({ content: 'No AFK bots are currently online.', ephemeral: true });
+        return;
+      }
+      throw error;
+    }
+
     await interaction.deferReply();
 
     const playersRaw = Object.keys(bot.players).filter((name) => !!name);
@@ -45,7 +57,7 @@ module.exports = {
       return interaction.editReply('No players online.');
     }
 
-    const pingImagePath = path.join(__dirname, '../../data/ping.png');
+    const pingImagePath = path.join(__dirname, '../../assets/ping.png');
     const pingImg = await loadImage(pingImagePath);
 
     const pingScale = (maxPingHeight / pingImg.height) * 0.8;

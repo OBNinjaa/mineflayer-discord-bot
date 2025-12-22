@@ -1,30 +1,25 @@
-module.exports = function wrapCommand(command, options = {}) {
-  const allowWhenBusy = options.allowWhenBusy !== false;
+const { buildErrorEmbed } = require('../discord/embeds/errorEmbed.js');
+const { normalizeError } = require('./normalizeError.js');
 
-  return async function wrappedCommand(interaction, bot) {
-    if (bot.config.is_busy && !allowWhenBusy) {
-      await interaction.reply({
-        content: 'I am currently busy executing a task. Try again later.',
-        ephemeral: true,
-      });
-      return;
-    }
-
-    try {
-      await command(interaction, bot);
-    } catch (error) {
-      console.error(`Error in ${interaction.commandName}:`, error);
-      if (interaction.replied || interaction.deferred) {
-        await interaction.followUp({
-          content: 'There was an error while executing this command!',
-          ephemeral: true,
-        });
-      } else {
-        await interaction.reply({
-          content: 'There was an error while executing this command!',
-          ephemeral: true,
-        });
-      }
-    }
-  };
+module.exports = function wrapCommand(handler) {
+	return async function wrappedCommand(interaction) {
+		try {
+			await handler(interaction);
+		} catch (error) {
+			const normalized = normalizeError(error);
+			console.error(`Error in ${interaction.commandName}:`, normalized.message);
+			const embed = buildErrorEmbed(normalized.code, normalized.message);
+			if (interaction.replied || interaction.deferred) {
+				await interaction.followUp({
+					embeds: [embed],
+					ephemeral: true,
+				});
+			} else {
+				await interaction.reply({
+					embeds: [embed],
+					ephemeral: true,
+				});
+			}
+		}
+	};
 };

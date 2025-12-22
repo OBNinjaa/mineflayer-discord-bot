@@ -2,17 +2,26 @@ const { SlashCommandBuilder, AttachmentBuilder } = require('discord.js');
 const mineflayer = require('mineflayer');
 const path = require('path');
 const { createCanvas, loadImage, registerFont } = require('canvas');
+const { getActiveBot } = require('../../utils/getActiveBot');
 
 module.exports = {
   data: new SlashCommandBuilder().setName('inventory').setDescription('Get the inventory of the bot.'),
 
-  /**
-   * @param {mineflayer.Bot} bot
-   */
-  async execute(interaction, bot) {
+  async execute(interaction, runtime) {
+    let bot;
+    try {
+      bot = getActiveBot(runtime).bot;
+    } catch (error) {
+      if (error.code === 'NO_ACTIVE_BOT') {
+        await interaction.reply({ content: 'No AFK bots are currently online.', ephemeral: true });
+        return;
+      }
+      throw error;
+    }
+
     const mcAssets = require('minecraft-assets')(bot.version);
-    const baseImagePath = path.join(__dirname, '../../data/inventory.png');
-    const fontPath = path.join(__dirname, '../../data/mineglyph-faithful.ttf');
+    const baseImagePath = path.join(__dirname, '../../assets/inventory.png');
+    const fontPath = path.join(__dirname, '../../assets/mineglyph-faithful.ttf');
 
     const slots = {
       36: { x: 16, y: 284 },

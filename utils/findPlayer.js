@@ -17,17 +17,19 @@ function findPlayer(bot, targetUsername) {
   if (!targetEntity) return null;
 
   const { x, y, z } = targetEntity.position;
-  const showCoords = bot.config.show_coordinates;
+  const exposeCoordinates = Boolean(bot.config?.exposeCoordinates);
 
-  const info = {
+  return {
     username: targetEntity.username,
-    x: showCoords ? Math.floor(x) : 0,
-    y: showCoords ? Math.floor(y) : 0,
-    z: showCoords ? Math.floor(z) : 0,
-    distance: showCoords ? bot.entity.position.distanceTo(targetEntity.position).toFixed(0) : 0,
+    coordinates: exposeCoordinates
+      ? {
+          x: Math.floor(x),
+          y: Math.floor(y),
+          z: Math.floor(z),
+        }
+      : null,
+    distance: exposeCoordinates ? Number(bot.entity.position.distanceTo(targetEntity.position).toFixed(0)) : null,
   };
-
-  return info;
 }
 
 module.exports = findPlayer;

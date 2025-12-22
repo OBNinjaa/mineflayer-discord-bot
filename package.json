@@ -4,7 +4,9 @@
   "main": "main.js",
   "scripts": {
     "start": "node main.js",
-    "register": "node register.js"
+    "register": "node register.js",
+    "lint": "eslint .",
+    "test:dry": "node scripts/dev_harness.js"
   },
   "keywords": [
     "mineflayer",
@@ -12,17 +14,15 @@
   ],
   "author": "OBNinjaa",
   "license": "ISC",
-  "description": "Control your mineflayer bot using a discord bot",
+  "description": "AFK-only Mineflayer bot managed from Discord",
   "dependencies": {
-    "@nxg-org/mineflayer-custom-pvp": "^1.7.6",
     "canvas": "^3.1.0",
     "discord.js": "^14.18.0",
-    "fs": "^0.0.1-security",
-    "glob": "^11.0.1",
+    "dotenv": "^16.4.7",
     "minecraft-assets": "^1.15.0",
     "mineflayer": "^4.26.0",
-    "mineflayer-pathfinder": "^2.4.5",
-    "path": "^0.12.7"
+    "node-fetch": "^2.7.0",
+    "prismarine-auth": "^2.7.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.30.1",
