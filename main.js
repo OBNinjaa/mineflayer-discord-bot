@@ -5,15 +5,18 @@ const Movements = require('mineflayer-pathfinder').Movements;
 const customPVP = require('@nxg-org/mineflayer-custom-pvp').default;
 const { Client, GatewayIntentBits, Events, Collection, MessageFlags, WebhookClient } = require('discord.js');
 const fs = require('node:fs');
+const http = require('node:http');
 const path = require('node:path');
 const wrapCommand = require('./utils/wrapCommand.js');
+const createAutoAuth = require('./utils/autoAuth.js');
+const createReconnectBackoff = require('./utils/reconnectBackoff.js');
 
 let bot;
+const getNextReconnectDelay = createReconnectBackoff();
 
 const {
   username,
   host,
-  port,
   version,
   auth,
   token,
@@ -23,13 +26,26 @@ const {
   can_send_messages,
   can_run_commands,
   show_coordinates,
-} = require('./settings.json');
+  minecraftPassword,
+  announcementMessage,
+  announcementInterval,
+} = require('./config.js');
+
+if (!token) {
+  throw new Error('Set DISCORD_TOKEN before starting the bot.');
+}
+
+if (!webhook) {
+  console.warn('DISCORD_WEBHOOK_URL is not set; Minecraft chat relay to Discord is disabled.');
+}
+
+const attachAutoAuth = createAutoAuth({ password: minecraftPassword });
 
 function initialize() {
+  let connectedAt = null;
   bot = mineflayer.createBot({
     username,
     host,
-    port,
     version,
     auth,
   });
@@ -45,11 +61,18 @@ function initialize() {
     webhook,
   };
 
+  const clearAuthTimers = attachAutoAuth(bot);
+  bot.once('login', () => {
+    connectedAt = Date.now();
+  });
+
   bot.sendWebhook = sendWebhook;
   bot.loadPlugin(customPVP);
   bot.loadPlugin(pathfinder);
 
   function sendWebhook(message, sender) {
+    if (!bot.config.webhook) return;
+
     const webhook = new WebhookClient({
       url: bot.config.webhook,
     });
@@ -62,6 +85,7 @@ function initialize() {
   }
 
   let comms = null;
+  let announcementTimer;
 
   bot.once('spawn', () => {
     console.log(
@@ -91,12 +115,18 @@ function initialize() {
 
     comms = commander(bot);
     comms.set();
+
+    announcementTimer = setInterval(() => {
+      bot.chat(announcementMessage);
+    }, announcementInterval);
   });
 
   const messageSenders = new Map();
 
   bot.on('chat', (username, message) => {
-    comms.run(username, message);
+    if (comms) {
+      comms.run(username, message);
+    }
 
     const now = Date.now();
     if (!messageSenders.has(username)) {
@@ -118,22 +148,63 @@ function initialize() {
     bot.sendWebhook(message, username);
   });
 
-  bot.on('error', (err) => {
-    console.log(err.message);
+  bot.on('kicked', (reason, loggedIn) => {
+    console.error(`Minecraft kicked the bot (loggedIn=${loggedIn}): ${formatMinecraftDiagnostic(reason)}`);
   });
 
-  bot.on('end', () => {
-    console.log(`\x1b[38;5;208m${bot.username || 'Player'} \x1b[0mhas been disconnected, restarting...`);
+  bot.on('error', (err) => {
+    console.error(`Minecraft connection error: ${formatMinecraftDiagnostic(err?.message || err)}`);
+  });
+
+  bot.on('end', (reason) => {
+    clearInterval(announcementTimer);
+    clearAuthTimers();
+    const detail = formatMinecraftDiagnostic(reason);
+    const connectionDuration = connectedAt === null ? 0 : Date.now() - connectedAt;
+    const delay = getNextReconnectDelay(connectionDuration);
+    console.warn(
+      `Minecraft disconnected: ${detail}. Reconnecting in ${delay / 1000}s (maximum backoff 60s).`,
+    );
     setTimeout(() => {
       initialize();
-    }, 5000);
+    }, delay);
   });
+}
+
+function formatMinecraftDiagnostic(value) {
+  let detail;
+  try {
+    detail = typeof value === 'string' ? value : JSON.stringify(value) || String(value);
+  } catch {
+    detail = '[unserializable Minecraft diagnostic]';
+  }
+
+  if (minecraftPassword) {
+    detail = detail.split(minecraftPassword).join('[redacted]');
+  }
+
+  return detail.slice(0, 1000);
 }
 
 initialize();
 
+const healthServer = http.createServer((request, response) => {
+  if (request.url === '/health') {
+    response.writeHead(200, { 'Content-Type': 'text/plain' });
+    response.end('ok');
+    return;
+  }
+
+  response.writeHead(404);
+  response.end();
+});
+
+healthServer.listen(Number(process.env.PORT) || 3000, '0.0.0.0', () => {
+  console.log(`Health server listening on port ${healthServer.address().port}`);
+});
+
 const discordClient = new Client({
-  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent],
+  intents: [GatewayIntentBits.Guilds],
 });
 
 discordClient.once('clientReady', () => {
