@@ -100,7 +100,7 @@ module.exports = function (bot) {
         await chest.withdraw(shulkerBoxes[0].type, null, 1);
         chest.close();
 
-        bot.chat(`/tp ${sender}`);
+        bot.chat(`/tpa ${sender}`);
 
         bot.once('forcedMove', () => {
           bot.chat('/kill');

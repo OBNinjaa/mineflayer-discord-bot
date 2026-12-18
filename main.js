@@ -72,6 +72,60 @@ function initialize() {
   let announcementTimer;
   let authTimers = [];
 
+  let loginAttempted = false;
+  let authFlowStarted = false;
+
+  function sendLogin() {
+    if (!minecraftPassword || loginAttempted) return;
+
+    loginAttempted = true;
+    bot.chat(`/login ${minecraftPassword}`);
+    console.log('Sent Minecraft /login command.');
+  }
+
+  function sendRegistration() {
+    if (registrationAttempted) {
+      sendLogin();
+      return;
+    }
+
+    registrationAttempted = true;
+    bot.chat(`/register ${minecraftPassword} ${minecraftPassword}`);
+    console.log('Sent Minecraft /register command once.');
+    authTimers.push(setTimeout(sendLogin, 1500));
+  }
+
+  bot.on('messagestr', (message) => {
+    if (!minecraftPassword) return;
+
+    const text = message.toLowerCase().replace(/§[0-9a-fk-or]/gi, '');
+    const asksToRegister = /\/register\b|(?:please\s+)?register\s+(?:first|with|using)|to\s+register/.test(text);
+    const asksToLogin = /\/login\b|(?:please\s+)?log\s*in\s+(?:with|using)|login\s+(?:first|with|using)|to\s+log\s*in/.test(text);
+
+    if (asksToRegister) {
+      authFlowStarted = true;
+      sendRegistration();
+      return;
+    }
+
+    if (asksToLogin) {
+      authFlowStarted = true;
+      console.log('Lobby requested login.');
+      sendLogin();
+      return;
+    }
+
+    if (!authFlowStarted) {
+      authFlowStarted = true;
+      console.log('Received lobby message; starting Minecraft authentication.');
+      if (registrationAttempted) {
+        sendLogin();
+      } else {
+        sendRegistration();
+      }
+    }
+  });
+
   bot.once('spawn', () => {
     console.log(
       'Minecraft ready: \x1b[38;5;208m' + bot.username + '\x1b[0m' + ' | In game prefix: \x1b[38;5;208m' + (bot.config.prefix || '$') + '\x1b[0m',
@@ -84,11 +138,6 @@ function initialize() {
     bot.pathfinder.setMovements(defaultMove);
 
     const originalChat = bot.chat.bind(bot);
-
-    function sendAuthCommand(command) {
-      console.log(`Sending Minecraft command: ${command.split(' ')[0]}`);
-      originalChat(command);
-    }
 
     bot.chat = function (message) {
       if (message.startsWith('/')) {
@@ -106,18 +155,7 @@ function initialize() {
     comms = commander(bot);
     comms.set();
 
-    if (minecraftPassword) {
-      authTimers.push(
-        setTimeout(() => {
-          if (!registrationAttempted) {
-            registrationAttempted = true;
-            sendAuthCommand(`/register ${minecraftPassword} ${minecraftPassword}`);
-          }
-
-          authTimers.push(setTimeout(() => sendAuthCommand(`/login ${minecraftPassword}`), 3000));
-        }, 1000),
-      );
-    } else {
+    if (!minecraftPassword) {
       console.warn('MINECRAFT_PASSWORD is not set; skipping server login and registration commands.');
     }
 
