@@ -9,8 +9,10 @@ const http = require('node:http');
 const path = require('node:path');
 const wrapCommand = require('./utils/wrapCommand.js');
 const createAutoAuth = require('./utils/autoAuth.js');
+const createReconnectBackoff = require('./utils/reconnectBackoff.js');
 
 let bot;
+const getNextReconnectDelay = createReconnectBackoff();
 
 const {
   username,
@@ -36,6 +38,7 @@ if (!token) {
 const attachAutoAuth = createAutoAuth({ password: minecraftPassword });
 
 function initialize() {
+  let connectedAt = null;
   bot = mineflayer.createBot({
     username,
     host,
@@ -55,6 +58,9 @@ function initialize() {
   };
 
   const clearAuthTimers = attachAutoAuth(bot);
+  bot.once('login', () => {
+    connectedAt = Date.now();
+  });
 
   bot.sendWebhook = sendWebhook;
   bot.loadPlugin(customPVP);
@@ -136,18 +142,42 @@ function initialize() {
     bot.sendWebhook(message, username);
   });
 
-  bot.on('error', (err) => {
-    console.log(err.message);
+  bot.on('kicked', (reason, loggedIn) => {
+    console.error(`Minecraft kicked the bot (loggedIn=${loggedIn}): ${formatMinecraftDiagnostic(reason)}`);
   });
 
-  bot.on('end', () => {
+  bot.on('error', (err) => {
+    console.error(`Minecraft connection error: ${formatMinecraftDiagnostic(err?.message || err)}`);
+  });
+
+  bot.on('end', (reason) => {
     clearInterval(announcementTimer);
     clearAuthTimers();
-    console.log(`\x1b[38;5;208m${bot.username || 'Player'} \x1b[0mhas been disconnected, restarting...`);
+    const detail = formatMinecraftDiagnostic(reason);
+    const connectionDuration = connectedAt === null ? 0 : Date.now() - connectedAt;
+    const delay = getNextReconnectDelay(connectionDuration);
+    console.warn(
+      `Minecraft disconnected: ${detail}. Reconnecting in ${delay / 1000}s (maximum backoff 60s).`,
+    );
     setTimeout(() => {
       initialize();
-    }, 5000);
+    }, delay);
   });
+}
+
+function formatMinecraftDiagnostic(value) {
+  let detail;
+  try {
+    detail = typeof value === 'string' ? value : JSON.stringify(value) || String(value);
+  } catch {
+    detail = '[unserializable Minecraft diagnostic]';
+  }
+
+  if (minecraftPassword) {
+    detail = detail.split(minecraftPassword).join('[redacted]');
+  }
+
+  return detail.slice(0, 1000);
 }
 
 initialize();
