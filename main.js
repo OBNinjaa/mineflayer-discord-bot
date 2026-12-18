@@ -10,6 +10,7 @@ const path = require('node:path');
 const wrapCommand = require('./utils/wrapCommand.js');
 
 let bot;
+let registrationAttempted = false;
 
 const {
   username,
@@ -69,9 +70,46 @@ function initialize() {
 
   let comms = null;
   let announcementTimer;
-  let authTimers = [];
+  let hasSpawned = false;
+  let pendingAuthPrompt = null;
+  let loginAttempted = false;
+
+  function handleAuthPrompt(action) {
+    if (!minecraftPassword) return;
+
+    if (action === 'register') {
+      if (registrationAttempted) return;
+      registrationAttempted = true;
+      bot.chat(`/register ${minecraftPassword} ${minecraftPassword}`);
+      console.log('Minecraft requested registration; sent /register once.');
+      return;
+    }
+
+    if (loginAttempted) return;
+    loginAttempted = true;
+    bot.chat(`/login ${minecraftPassword}`);
+    console.log('Minecraft requested login; sent /login.');
+  }
+
+  bot.on('messagestr', (message) => {
+    const text = message.toLowerCase().replace(/§[0-9a-fk-or]/gi, '');
+    const action = /\/register\b|register.{0,30}password|password.{0,30}register/.test(text)
+      ? 'register'
+      : /\/login\b|login.{0,30}password|password.{0,30}login/.test(text)
+        ? 'login'
+        : null;
+
+    if (!action) return;
+
+    if (hasSpawned) {
+      handleAuthPrompt(action);
+    } else {
+      pendingAuthPrompt = action;
+    }
+  });
 
   bot.once('spawn', () => {
+    hasSpawned = true;
     console.log(
       'Minecraft ready: \x1b[38;5;208m' + bot.username + '\x1b[0m' + ' | In game prefix: \x1b[38;5;208m' + (bot.config.prefix || '$') + '\x1b[0m',
     );
@@ -100,12 +138,12 @@ function initialize() {
     comms = commander(bot);
     comms.set();
 
-    if (minecraftPassword) {
-      authTimers = [
-        setTimeout(() => bot.chat(`/register ${minecraftPassword} ${minecraftPassword}`), 1000),
-        setTimeout(() => bot.chat(`/login ${minecraftPassword}`), 3000),
-      ];
-    } else {
+    if (pendingAuthPrompt) {
+      handleAuthPrompt(pendingAuthPrompt);
+      pendingAuthPrompt = null;
+    }
+
+    if (!minecraftPassword) {
       console.warn('MINECRAFT_PASSWORD is not set; skipping server login and registration commands.');
     }
 
@@ -147,7 +185,6 @@ function initialize() {
 
   bot.on('end', () => {
     clearInterval(announcementTimer);
-    authTimers.forEach(clearTimeout);
     console.log(`\x1b[38;5;208m${bot.username || 'Player'} \x1b[0mhas been disconnected, restarting...`);
     setTimeout(() => {
       initialize();
