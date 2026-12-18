@@ -92,7 +92,7 @@ function initialize() {
     registrationAttempted = true;
     bot.chat(`/register ${minecraftPassword} ${minecraftPassword}`);
     console.log('Sent Minecraft /register command once.');
-    authTimers.push(setTimeout(sendLogin, 1500));
+    authTimers.push(setTimeout(sendLogin, 3000));
   }
 
   bot.on('messagestr', (message) => {
@@ -101,6 +101,11 @@ function initialize() {
     const text = message.toLowerCase().replace(/§[0-9a-fk-or]/gi, '');
     const asksToRegister = /\/register\b|(?:please\s+)?register\s+(?:first|with|using)|to\s+register/.test(text);
     const asksToLogin = /\/login\b|(?:please\s+)?log\s*in\s+(?:with|using)|login\s+(?:first|with|using)|to\s+log\s*in/.test(text);
+
+    if (/\b(register|registered|login|logged|password|auth|incorrect|success|already)\b/.test(text)) {
+      const safeMessage = text.replaceAll(minecraftPassword.toLowerCase(), '[redacted]').slice(0, 300);
+      console.log(`Minecraft auth response: ${safeMessage}`);
+    }
 
     if (asksToRegister) {
       authFlowStarted = true;
