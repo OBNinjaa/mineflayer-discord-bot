@@ -1,5 +1,5 @@
 const { REST, Routes } = require('discord.js');
-const { clientId, token } = require('./settings.json');
+const { clientId, token } = require('./config.js');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -20,6 +20,10 @@ for (const folder of commandFolders) {
       console.log(`[WARNING] The command at ${filePath} is missing a required "data" or "execute" property.`);
     }
   }
+}
+
+if (!token || !clientId) {
+	throw new Error('Set DISCORD_TOKEN and DISCORD_CLIENT_ID before registering commands.');
 }
 
 const rest = new REST().setToken(token);

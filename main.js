@@ -5,15 +5,16 @@ const Movements = require('mineflayer-pathfinder').Movements;
 const customPVP = require('@nxg-org/mineflayer-custom-pvp').default;
 const { Client, GatewayIntentBits, Events, Collection, MessageFlags, WebhookClient } = require('discord.js');
 const fs = require('node:fs');
+const http = require('node:http');
 const path = require('node:path');
 const wrapCommand = require('./utils/wrapCommand.js');
+const createAutoAuth = require('./utils/autoAuth.js');
 
 let bot;
 
 const {
   username,
   host,
-  port,
   version,
   auth,
   token,
@@ -23,13 +24,21 @@ const {
   can_send_messages,
   can_run_commands,
   show_coordinates,
-} = require('./settings.json');
+  minecraftPassword,
+  announcementMessage,
+  announcementInterval,
+} = require('./config.js');
+
+if (!token) {
+  throw new Error('Set DISCORD_TOKEN before starting the bot.');
+}
+
+const attachAutoAuth = createAutoAuth({ password: minecraftPassword });
 
 function initialize() {
   bot = mineflayer.createBot({
     username,
     host,
-    port,
     version,
     auth,
   });
@@ -44,6 +53,8 @@ function initialize() {
     prefix: prefix || '$',
     webhook,
   };
+
+  const clearAuthTimers = attachAutoAuth(bot);
 
   bot.sendWebhook = sendWebhook;
   bot.loadPlugin(customPVP);
@@ -62,6 +73,7 @@ function initialize() {
   }
 
   let comms = null;
+  let announcementTimer;
 
   bot.once('spawn', () => {
     console.log(
@@ -91,12 +103,18 @@ function initialize() {
 
     comms = commander(bot);
     comms.set();
+
+    announcementTimer = setInterval(() => {
+      bot.chat(announcementMessage);
+    }, announcementInterval);
   });
 
   const messageSenders = new Map();
 
   bot.on('chat', (username, message) => {
-    comms.run(username, message);
+    if (comms) {
+      comms.run(username, message);
+    }
 
     const now = Date.now();
     if (!messageSenders.has(username)) {
@@ -123,6 +141,8 @@ function initialize() {
   });
 
   bot.on('end', () => {
+    clearInterval(announcementTimer);
+    clearAuthTimers();
     console.log(`\x1b[38;5;208m${bot.username || 'Player'} \x1b[0mhas been disconnected, restarting...`);
     setTimeout(() => {
       initialize();
@@ -132,8 +152,23 @@ function initialize() {
 
 initialize();
 
+const healthServer = http.createServer((request, response) => {
+  if (request.url === '/health') {
+    response.writeHead(200, { 'Content-Type': 'text/plain' });
+    response.end('ok');
+    return;
+  }
+
+  response.writeHead(404);
+  response.end();
+});
+
+healthServer.listen(Number(process.env.PORT) || 3000, '0.0.0.0', () => {
+  console.log(`Health server listening on port ${healthServer.address().port}`);
+});
+
 const discordClient = new Client({
-  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent],
+  intents: [GatewayIntentBits.Guilds],
 });
 
 discordClient.once('clientReady', () => {
