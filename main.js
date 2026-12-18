@@ -23,7 +23,14 @@ const {
   can_send_messages,
   can_run_commands,
   show_coordinates,
-} = require('./settings.json');
+  minecraftPassword,
+  announcementMessage,
+  announcementInterval,
+} = require('./config.js');
+
+if (!token) {
+  throw new Error('Set DISCORD_TOKEN before starting the bot.');
+}
 
 function initialize() {
   bot = mineflayer.createBot({
@@ -62,6 +69,8 @@ function initialize() {
   }
 
   let comms = null;
+  let announcementTimer;
+  let authTimers = [];
 
   bot.once('spawn', () => {
     console.log(
@@ -91,12 +100,27 @@ function initialize() {
 
     comms = commander(bot);
     comms.set();
+
+    if (minecraftPassword) {
+      authTimers = [
+        setTimeout(() => bot.chat(`/register ${minecraftPassword} ${minecraftPassword}`), 1000),
+        setTimeout(() => bot.chat(`/login ${minecraftPassword}`), 3000),
+      ];
+    } else {
+      console.warn('MINECRAFT_PASSWORD is not set; skipping server login and registration commands.');
+    }
+
+    announcementTimer = setInterval(() => {
+      bot.chat(announcementMessage);
+    }, announcementInterval);
   });
 
   const messageSenders = new Map();
 
   bot.on('chat', (username, message) => {
-    comms.run(username, message);
+    if (comms) {
+      comms.run(username, message);
+    }
 
     const now = Date.now();
     if (!messageSenders.has(username)) {
@@ -123,6 +147,8 @@ function initialize() {
   });
 
   bot.on('end', () => {
+    clearInterval(announcementTimer);
+    authTimers.forEach(clearTimeout);
     console.log(`\x1b[38;5;208m${bot.username || 'Player'} \x1b[0mhas been disconnected, restarting...`);
     setTimeout(() => {
       initialize();

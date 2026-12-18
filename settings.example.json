@@ -1,0 +1,17 @@
+{
+  "username": "ColdEmpire",
+  "host": "jonarchy.com",
+  "port": 25565,
+  "auth": "offline",
+  "minecraftPassword": "",
+  "token": "",
+  "clientId": "",
+  "managers": [],
+  "prefix": "$",
+  "webhook": "",
+  "can_send_messages": true,
+  "can_run_commands": true,
+  "show_coordinates": true,
+  "announcementMessage": "Join ColdEmpire dsc.gg/coldempire",
+  "announcementInterval": 180000
+}

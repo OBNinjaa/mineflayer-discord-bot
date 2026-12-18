@@ -32,39 +32,15 @@ Control your bot using Discord slash commands or in-game commands.
 
 ### Configuration
 
-1.  Create a `settings.json` file in the root directory of the project or run [configure.bat](configure.bat).
+1.  Set the environment variables below in your shell or hosting provider, or copy `settings.example.json` to `settings.json` for local development. `settings.json` is ignored by Git so secrets aren't committed. `.env.example` lists the supported variables but is not loaded automatically. Render reads these values from the service's Environment settings.
 
-2.  Add the following configuration options to `settings.json` for example:
+   On Render, deploy this repository as a Blueprint using `render.yaml`. The bot runs as a worker (not a web service) and does not need an inbound port. Set the secret values when Render prompts for them.
 
-    ```json
-    {
-      "username": "MineBot",
-      "host": "localhost",
-      "port": 25565,
-      "version": "1.20.4",
-      "auth": "microsoft",
-      "token": "MzA4MjkzNjAzNTMxMjkyNjcy.DN9r_A.brcD2xRAqjAGTuMcGPwy4TWVQdg",
-      "managers": ["OBNinjaa", "Pix3lPirat3"],
-      "prefix": "$",
-      "webhook": "https://discord.com/api/webhooks/1429455926922055720/WVNbCPJnjgDZVA-XQmgSdgO0AL5cc8gX1spMkF3DRavrGmeBB6R5zrgw",
-      "can_send_messages": true,
-      "can_run_commands": true,
-      "show_coordinates": true
-    }
-    ```
+   The default Minecraft settings connect `ColdEmpire` to `jonarchy.com:25565` using offline authentication. Set `MINECRAFT_PASSWORD` (or `minecraftPassword` in local `settings.json`) to the server account password; after spawning, the bot sends `/register <password> <password>` followed by `/login <password>`. Keep this secret out of source control.
 
-    - **`username`**: The Minecraft username for the bot.
-    - **`host`**: The IP address of the Minecraft server (e.g., `localhost`).
-    - **`port`**: The port of the Minecraft server (e.g., `25565`).
-    - **`version`**: The Minecraft version of the server.
-    - **`auth`**: The authentication method ('microsoft' or 'offline').
-    - **`token`**: Your Discord bot's token.
-    - **`managers`**: An array of Minecraft usernames that are allowed to control the bot in-game.
-    - **`prefix`**: The prefix for in-game commands (e.g., `$`).
-    - **`webhook`**: The URL of the Discord webhook for chat relay.
-    - **`can_send_messages`**: If `true`, the bot can send messages in Minecraft chat.
-    - **`can_run_commands`**: If `true`, the bot can execute Minecraft commands (e.g., `/gamemode`).
-    - **`show_coordinates`**: If `true`, the bot's coordinates will be shown in certain commands.
+   Required Discord secrets: `DISCORD_TOKEN` and `DISCORD_CLIENT_ID`. Optional variables include `MINECRAFT_VERSION` (Mineflayer auto-detects when omitted), `MINECRAFT_MANAGERS` (comma-separated names), `DISCORD_WEBHOOK_URL`, and `COMMAND_PREFIX`.
+
+   By default, the bot sends `Join ColdEmpire dsc.gg/coldempire` every three minutes. Set `ANNOUNCEMENT_MESSAGE` or `ANNOUNCEMENT_INTERVAL_MS` to customize it.
 
 ### Running the Bot
 
