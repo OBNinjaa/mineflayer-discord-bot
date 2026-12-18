@@ -52,7 +52,6 @@ const managerValue = getValue('MINECRAFT_MANAGERS', localSettings.managers || []
 module.exports = {
 	username: getValue('MINECRAFT_USERNAME', localSettings.username || 'ColdEmpire'),
 	host: getValue('MINECRAFT_HOST', localSettings.host || 'jonarchy.com'),
-	port: getNumber('MINECRAFT_PORT', localSettings.port || 25565),
 	version: getValue('MINECRAFT_VERSION', localSettings.version),
 	auth: getValue('MINECRAFT_AUTH', localSettings.auth || 'offline'),
 	minecraftPassword: getValue('MINECRAFT_PASSWORD', localSettings.minecraftPassword),

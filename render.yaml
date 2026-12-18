@@ -1,9 +1,10 @@
 services:
-  - type: worker
+  - type: web
     name: mineflayer-discord-bot
     runtime: node
     buildCommand: npm install
     startCommand: npm start
+    healthCheckPath: /health
     envVars:
       - key: DISCORD_TOKEN
         sync: false
@@ -15,9 +16,9 @@ services:
         value: ColdEmpire
       - key: MINECRAFT_HOST
         value: jonarchy.com
-      - key: MINECRAFT_PORT
-        value: 25565
       - key: MINECRAFT_AUTH
         value: offline
+      - key: PORT
+        value: 10000
       - key: ANNOUNCEMENT_INTERVAL_MS
         value: 180000
