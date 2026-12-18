@@ -40,7 +40,7 @@ Control your bot using Discord slash commands or in-game commands.
 
    If Minecraft kicks or disconnects the bot, Render logs include the sanitized reason. Reconnect attempts use exponential backoff from 5 to 60 seconds and reset after a stable connection, preventing rapid reconnect loops while preserving recovery.
 
-   Required Discord secrets: `DISCORD_TOKEN` and `DISCORD_CLIENT_ID`. Optional variables include `MINECRAFT_VERSION` (Mineflayer auto-detects when omitted), `MINECRAFT_MANAGERS` (comma-separated names), `DISCORD_WEBHOOK_URL`, and `COMMAND_PREFIX`.
+   Required Discord secrets: `DISCORD_TOKEN` and `DISCORD_CLIENT_ID`. `DISCORD_WEBHOOK_URL` is optional; without it, Minecraft chat relay to Discord is disabled. Optional variables also include `MINECRAFT_VERSION` (Mineflayer auto-detects when omitted), `MINECRAFT_MANAGERS` (comma-separated names), and `COMMAND_PREFIX`.
 
    The Discord bot only uses slash commands and requires the standard `Guilds` intent. It does not need the privileged `Message Content` intent enabled in the Discord Developer Portal.
 

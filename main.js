@@ -35,6 +35,10 @@ if (!token) {
   throw new Error('Set DISCORD_TOKEN before starting the bot.');
 }
 
+if (!webhook) {
+  console.warn('DISCORD_WEBHOOK_URL is not set; Minecraft chat relay to Discord is disabled.');
+}
+
 const attachAutoAuth = createAutoAuth({ password: minecraftPassword });
 
 function initialize() {
@@ -67,6 +71,8 @@ function initialize() {
   bot.loadPlugin(pathfinder);
 
   function sendWebhook(message, sender) {
+    if (!bot.config.webhook) return;
+
     const webhook = new WebhookClient({
       url: bot.config.webhook,
     });
