@@ -36,7 +36,7 @@ Control your bot using Discord slash commands or in-game commands.
 
    On Render, deploy this repository as a Blueprint using `render.yaml`. It runs as a web service on port `10000`; `/health` is used for health checks. Set the secret values when Render prompts for them.
 
-   The default Minecraft settings connect `ColdEmpire` to `jonarchy.com` using offline authentication and Minecraft's default port (25565). Set `MINECRAFT_PASSWORD` (or `minecraftPassword` in local `settings.json`) to the server account password. Before waiting for a world spawn, the bot responds to lobby chat by sending `/register <password> <password>` once per process, then `/login <password>`. If it sees a login prompt, it sends `/login` directly. Keep this secret out of source control.
+   The default Minecraft settings connect `ColdEmpire` to `jonarchy.com` using offline authentication and Minecraft's default port (25565). Set `MINECRAFT_PASSWORD` (or `minecraftPassword` in local `settings.json`) to the server account password. The automatic auth module starts when the Minecraft connection is accepted, before waiting for a world spawn: it sends `/register <password> <password>` once per process, then `/login <password>`. A login prompt sends `/login` directly. Keep this secret out of source control.
 
    Required Discord secrets: `DISCORD_TOKEN` and `DISCORD_CLIENT_ID`. Optional variables include `MINECRAFT_VERSION` (Mineflayer auto-detects when omitted), `MINECRAFT_MANAGERS` (comma-separated names), `DISCORD_WEBHOOK_URL`, and `COMMAND_PREFIX`.
 

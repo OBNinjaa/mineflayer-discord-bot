@@ -8,9 +8,9 @@ const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 const wrapCommand = require('./utils/wrapCommand.js');
+const createAutoAuth = require('./utils/autoAuth.js');
 
 let bot;
-let registrationAttempted = false;
 
 const {
   username,
@@ -33,6 +33,8 @@ if (!token) {
   throw new Error('Set DISCORD_TOKEN before starting the bot.');
 }
 
+const attachAutoAuth = createAutoAuth({ password: minecraftPassword });
+
 function initialize() {
   bot = mineflayer.createBot({
     username,
@@ -52,6 +54,8 @@ function initialize() {
     webhook,
   };
 
+  const clearAuthTimers = attachAutoAuth(bot);
+
   bot.sendWebhook = sendWebhook;
   bot.loadPlugin(customPVP);
   bot.loadPlugin(pathfinder);
@@ -70,66 +74,6 @@ function initialize() {
 
   let comms = null;
   let announcementTimer;
-  let authTimers = [];
-
-  let loginAttempted = false;
-  let authFlowStarted = false;
-
-  function sendLogin() {
-    if (!minecraftPassword || loginAttempted) return;
-
-    loginAttempted = true;
-    bot.chat(`/login ${minecraftPassword}`);
-    console.log('Sent Minecraft /login command.');
-  }
-
-  function sendRegistration() {
-    if (registrationAttempted) {
-      sendLogin();
-      return;
-    }
-
-    registrationAttempted = true;
-    bot.chat(`/register ${minecraftPassword} ${minecraftPassword}`);
-    console.log('Sent Minecraft /register command once.');
-    authTimers.push(setTimeout(sendLogin, 3000));
-  }
-
-  bot.on('messagestr', (message) => {
-    if (!minecraftPassword) return;
-
-    const text = message.toLowerCase().replace(/§[0-9a-fk-or]/gi, '');
-    const asksToRegister = /\/register\b|(?:please\s+)?register\s+(?:first|with|using)|to\s+register/.test(text);
-    const asksToLogin = /\/login\b|(?:please\s+)?log\s*in\s+(?:with|using)|login\s+(?:first|with|using)|to\s+log\s*in/.test(text);
-
-    if (/\b(register|registered|login|logged|password|auth|incorrect|success|already)\b/.test(text)) {
-      const safeMessage = text.replaceAll(minecraftPassword.toLowerCase(), '[redacted]').slice(0, 300);
-      console.log(`Minecraft auth response: ${safeMessage}`);
-    }
-
-    if (asksToRegister) {
-      authFlowStarted = true;
-      sendRegistration();
-      return;
-    }
-
-    if (asksToLogin) {
-      authFlowStarted = true;
-      console.log('Lobby requested login.');
-      sendLogin();
-      return;
-    }
-
-    if (!authFlowStarted) {
-      authFlowStarted = true;
-      console.log('Received lobby message; starting Minecraft authentication.');
-      if (registrationAttempted) {
-        sendLogin();
-      } else {
-        sendRegistration();
-      }
-    }
-  });
 
   bot.once('spawn', () => {
     console.log(
@@ -159,10 +103,6 @@ function initialize() {
 
     comms = commander(bot);
     comms.set();
-
-    if (!minecraftPassword) {
-      console.warn('MINECRAFT_PASSWORD is not set; skipping server login and registration commands.');
-    }
 
     announcementTimer = setInterval(() => {
       bot.chat(announcementMessage);
@@ -202,7 +142,7 @@ function initialize() {
 
   bot.on('end', () => {
     clearInterval(announcementTimer);
-    authTimers.forEach(clearTimeout);
+    clearAuthTimers();
     console.log(`\x1b[38;5;208m${bot.username || 'Player'} \x1b[0mhas been disconnected, restarting...`);
     setTimeout(() => {
       initialize();
