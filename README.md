@@ -38,6 +38,8 @@ Control your bot using Discord slash commands or in-game commands.
 
    The default Minecraft settings connect `ColdEmpire` to `jonarchy.com` using offline authentication and Minecraft's default port (25565). Set `MINECRAFT_PASSWORD` (or `minecraftPassword` in local `settings.json`) to the server account password. The automatic auth module starts when the Minecraft connection is accepted, before waiting for a world spawn: it sends `/register <password> <password>` once per process, then `/login <password>`. A login prompt sends `/login` directly. Keep this secret out of source control.
 
+   If Minecraft kicks or disconnects the bot, Render logs include the sanitized reason. Reconnect attempts use exponential backoff from 5 to 60 seconds and reset after a stable connection, preventing rapid reconnect loops while preserving recovery.
+
    Required Discord secrets: `DISCORD_TOKEN` and `DISCORD_CLIENT_ID`. Optional variables include `MINECRAFT_VERSION` (Mineflayer auto-detects when omitted), `MINECRAFT_MANAGERS` (comma-separated names), `DISCORD_WEBHOOK_URL`, and `COMMAND_PREFIX`.
 
    The Discord bot only uses slash commands and requires the standard `Guilds` intent. It does not need the privileged `Message Content` intent enabled in the Discord Developer Portal.
