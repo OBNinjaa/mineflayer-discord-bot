@@ -5,6 +5,7 @@ const Movements = require('mineflayer-pathfinder').Movements;
 const customPVP = require('@nxg-org/mineflayer-custom-pvp').default;
 const { Client, GatewayIntentBits, Events, Collection, MessageFlags, WebhookClient } = require('discord.js');
 const fs = require('node:fs');
+const http = require('node:http');
 const path = require('node:path');
 const wrapCommand = require('./utils/wrapCommand.js');
 
@@ -13,7 +14,6 @@ let bot;
 const {
   username,
   host,
-  port,
   version,
   auth,
   token,
@@ -36,7 +36,6 @@ function initialize() {
   bot = mineflayer.createBot({
     username,
     host,
-    port,
     version,
     auth,
   });
@@ -158,8 +157,23 @@ function initialize() {
 
 initialize();
 
+const healthServer = http.createServer((request, response) => {
+  if (request.url === '/health') {
+    response.writeHead(200, { 'Content-Type': 'text/plain' });
+    response.end('ok');
+    return;
+  }
+
+  response.writeHead(404);
+  response.end();
+});
+
+healthServer.listen(Number(process.env.PORT) || 3000, '0.0.0.0', () => {
+  console.log(`Health server listening on port ${healthServer.address().port}`);
+});
+
 const discordClient = new Client({
-  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent],
+  intents: [GatewayIntentBits.Guilds],
 });
 
 discordClient.once('clientReady', () => {

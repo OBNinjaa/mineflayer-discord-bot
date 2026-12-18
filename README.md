@@ -34,11 +34,13 @@ Control your bot using Discord slash commands or in-game commands.
 
 1.  Set the environment variables below in your shell or hosting provider, or copy `settings.example.json` to `settings.json` for local development. `settings.json` is ignored by Git so secrets aren't committed. `.env.example` lists the supported variables but is not loaded automatically. Render reads these values from the service's Environment settings.
 
-   On Render, deploy this repository as a Blueprint using `render.yaml`. The bot runs as a worker (not a web service) and does not need an inbound port. Set the secret values when Render prompts for them.
+   On Render, deploy this repository as a Blueprint using `render.yaml`. It runs as a web service on port `10000`; `/health` is used for health checks. Set the secret values when Render prompts for them.
 
-   The default Minecraft settings connect `ColdEmpire` to `jonarchy.com:25565` using offline authentication. Set `MINECRAFT_PASSWORD` (or `minecraftPassword` in local `settings.json`) to the server account password; after spawning, the bot sends `/register <password> <password>` followed by `/login <password>`. Keep this secret out of source control.
+   The default Minecraft settings connect `ColdEmpire` to `jonarchy.com` using offline authentication and Minecraft's default port (25565). Set `MINECRAFT_PASSWORD` (or `minecraftPassword` in local `settings.json`) to the server account password; after spawning, the bot sends `/register <password> <password>` followed by `/login <password>`. Keep this secret out of source control.
 
    Required Discord secrets: `DISCORD_TOKEN` and `DISCORD_CLIENT_ID`. Optional variables include `MINECRAFT_VERSION` (Mineflayer auto-detects when omitted), `MINECRAFT_MANAGERS` (comma-separated names), `DISCORD_WEBHOOK_URL`, and `COMMAND_PREFIX`.
+
+   The Discord bot only uses slash commands and requires the standard `Guilds` intent. It does not need the privileged `Message Content` intent enabled in the Discord Developer Portal.
 
    By default, the bot sends `Join ColdEmpire dsc.gg/coldempire` every three minutes. Set `ANNOUNCEMENT_MESSAGE` or `ANNOUNCEMENT_INTERVAL_MS` to customize it.
 
